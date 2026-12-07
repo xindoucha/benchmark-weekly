@@ -18,7 +18,22 @@ const zh: DigestItem[] = rows.map(([rank,name,kind,area,author,org,published,sum
   rank,name,kind,area,author,org,published,summary,scale,evaluation,why,takeaway,attention,...(projectUrl?{projectUrl}:{}),url,
 }));
 
-const en: DigestItem[] = zh.map((item) => ({...item}));
+const enCopy: Array<[string, string, string, string]> = [
+  ["Tests the reliability of enterprise write operations under concurrency, timeouts, and shared state.","Turns production transaction risks into reproducible experiments.","Score business intent, global invariants, and pre-commit checks separately.","High"],
+  ["Tests interactive world-model consistency from one minute to one hour.","Measures long-duration generation and long-term memory separately.","Group results by duration and compare revisits after short and long intervals.","High"],
+  ["Tests general physical intelligence across unfamiliar robot embodiments and deployment faults.","Makes unfamiliar embodiments and faults part of the core evaluation.","Pair normal and fault conditions, and report safety failures separately.","High"],
+  ["Tests long-horizon multimodal agents in modern games.","Evaluates the model and its harness together.","Record intermediate milestones, per-turn cost, and environment state.","High"],
+  ["Evaluates continuous robot actions from RGB video.","Makes it possible to score continuous actions across sampling rates.","Score path and velocity separately, and retain trajectory replays.","High"],
+  ["Uses electronic-nose signals for multimodal question answering.","Extends multimodal evaluation to olfaction.","Fix the sensor evidence before writing questions, and check whether each modality is necessary.","Medium–high"],
+  ["Uses three levels of 3D previsualization to evaluate agentic video creation.","Helps trace failures from 3D construction to video generation.","Give each goal several levels of executable intermediate representations.","High"],
+  ["Tests instance recognition, location tracking, and orientation after scene changes.","Measures instance persistence separately from category recognition.","Use hard negatives from the same class, pair states before and after movement, and measure joint correctness.","Medium–high"],
+  ["Tests long-horizon visual agents in Minecraft while the world keeps running.","Makes inference latency measurable as a real-time cost.","Keep the environment clock independent of the agent, and score progress with an external state verifier.","Medium–high"],
+];
+
+const en: DigestItem[] = zh.map((item, index) => {
+  const [summary, why, takeaway, attention] = enCopy[index];
+  return { ...item, summary, why, takeaway, attention };
+});
 
 const data: DigestIssue = {
   slug:"w49",week:49,issue:17,year:2026,dateStart:"2026.11.30",dateEnd:"2026.12.06",
