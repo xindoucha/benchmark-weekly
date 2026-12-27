@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Benchmark 精选周刊 V2.0: render PNG and Markdown from the same verified data."""
+"""Benchmark 精选周刊 V2.0.1: render PNG and Markdown from the same verified data."""
 import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 from urllib.parse import urlparse
 
 from PIL import Image, ImageDraw, ImageFont
 
-VERSION = "2.0"
+VERSION = "2.0.1"
 W, M = 1600, 44
 PADDING_X, PADDING_Y = 12, 16
 COL_RATIOS = (5, 23, 12, 38, 9, 13)
@@ -239,15 +240,25 @@ class Layout:
         table_end = y
         y += 28
         y = self.block(TREND_TITLE, M, y, W-2*M, "section", GREEN) + 10
+        # Inline trends: align the numbers, then use the actual keyword width.
+        # No fixed-width keyword column or unnecessary wrap. If a viewpoint
+        # exceeds the available line width, its remaining text wraps normally.
+        num_width = math.ceil(max(width(f"{i:02d}", self.f["trendnum"])
+                                  for i in range(1, len(data["trends"]) + 1)))
+        key_x = M + num_width + 12
+        trend_line_counts = []
         for index, trend in enumerate(data["trends"], 1):
-            num_end = self.block(f"{index:02d}", M, y, 64, "trendnum", MID)
-            key_x = M + 70
-            # Use a consistent keyword column, without forcing short comments into cards.
-            key_width = 208
-            key_end = self.block(trend["keyword"] + "：", key_x, y+2, key_width, "trendkey", INK)
-            view_x = key_x + key_width + 10
-            view_end = self.block(trend["view"], view_x, y+2, W-M-view_x, "trendbody", INK)
-            y = max(num_end, key_end, view_end) + 14
+            keyword = trend["keyword"] + "："
+            key_width = math.ceil(width(keyword, self.f["trendkey"]))
+            view_x = key_x + key_width + 8
+            view_limit = W - M - view_x
+            if view_limit < 200:
+                raise ValueError(f"Trend keyword too long for inline layout: {keyword!r}; use a concise, accurate keyword.")
+            trend_line_counts.append(len(wrap(trend["view"], self.f["trendbody"], view_limit)))
+            num_end = self.block(f"{index:02d}", M, y, num_width, "trendnum", MID)
+            key_end = self.block(keyword, key_x, y+2, key_width, "trendkey", INK)
+            view_end = self.block(trend["view"], view_x, y+2, view_limit, "trendbody", INK)
+            y = max(num_end, key_end, view_end) + 10
         y += 3
         y = max(y, W - 50)  # portrait invariant; move no content if natural height is already taller.
         watermark_x = W - M - round(width(WATERMARK, self.f["watermark"]))
@@ -264,6 +275,7 @@ class Layout:
                     raise ValueError(f"Overlapping text: {a}, {b}")
         return height, {"template_version": VERSION, "width": W, "height": height, "table_top": start,
                         "table_bottom": table_end, "row_count": len(self.rows), "trend_count": len(data["trends"]),
+                        "trend_layout": "inline", "trend_line_counts": trend_line_counts,
                         "row_heights": [r["height"] for r in self.rows], "text_boxes": len(boxes),
                         "bounds_and_overlap_check": "PASS", "manual_visual_check_required": True}
 
